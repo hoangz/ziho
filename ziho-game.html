@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Ziho</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@800;900&display=swap');
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { width:100%; height:100%; overflow:hidden; touch-action:manipulation; background:#0d1b2a; }
+
+body {
+  font-family: 'Nunito', sans-serif;
+  display: flex; align-items: center; justify-content: center;
+  background:
+    radial-gradient(ellipse at 20% 0%,   #112240 0%, transparent 55%),
+    radial-gradient(ellipse at 80% 100%, #060d1a 0%, transparent 55%),
+    #0d1b2a;
+}
+
+#app {
+  width:100%; max-width:430px;
+  height:100vh; height:100dvh;
+  display:flex; flex-direction:column;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* ── SCREENS ── */
+.screen { display:none; flex-direction:column; align-items:center; flex:1; width:100%; }
+.screen.active { display:flex; }
+
+/* ────────────────── MENU ────────────────── */
+#menuScreen { justify-content:center; padding:32px 24px; gap:0; }
+
+.logo {
+  font-family:'Fredoka One',cursive;
+  font-size: clamp(80px, 20vw, 100px);
+  line-height:.9; letter-spacing:-4px;
+  background: linear-gradient(135deg, #00d4ff 0%, #a855f7 45%, #ff6b9d 80%, #ffd166 100%);
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  filter: drop-shadow(0 0 40px rgba(0,212,255,.25));
+  margin-bottom:6px;
+  animation: popIn .6s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes popIn { from { transform:scale(.6) translateY(-30px); opacity:0; } to { transform:none; opacity:1; } }
+
+.logo-sub {
+  font-size:9px; font-weight:900; color:#4a7a99; letter-spacing:5px;
+  text-transform:uppercase; margin-bottom:28px;
+  animation: fadeUp .5s .2s both;
+}
+
+.best-box {
+  background:rgba(255,209,102,.08); border:1.5px solid rgba(255,209,102,.2);
+  border-radius:50px; padding:9px 28px;
+  display:flex; align-items:center; gap:12px; margin-bottom:32px;
+  animation: fadeUp .5s .3s both;
+}
+@keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+.best-box span:first-child { font-size:9px; font-weight:900; color:#ffd166; letter-spacing:2px; }
+.best-box span:last-child  { font-family:'Fredoka One',cursive; font-size:30px; color:#ffd166; }
+
+.start-btn {
+  width:100%; padding:20px; border:none; border-radius:22px;
+  background:linear-gradient(135deg,#00d4ff,#7c3aed);
+  font-family:'Fredoka One',cursive; font-size:26px; color:#fff;
+  cursor:pointer; box-shadow:0 10px 36px rgba(0,212,255,.3);
+  transition:transform .15s; -webkit-user-select:none; user-select:none;
+  animation: fadeUp .5s .4s both;
+}
+.start-btn:active { transform:scale(.96); }
+
+.rules {
+  margin-top:20px; font-size:12px; font-weight:800; color:#4a7a99;
+  text-align:center; line-height:1.9;
+  animation: fadeUp .5s .5s both;
+}
+
+/* ────────────────── GAME ────────────────── */
+#gameScreen { justify-content:flex-start; }
+
+/* header */
+.hdr {
+  width:100%; padding:10px 12px 6px;
+  display:flex; align-items:center; gap:8px; flex-shrink:0;
+}
+.back-btn {
+  width:40px; height:40px; background:#162032; border:none;
+  border-radius:13px; color:#4a7a99; font-size:24px;
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; flex-shrink:0;
+  box-shadow:0 4px 14px rgba(0,0,0,.5);
+  -webkit-user-select:none; user-select:none;
+}
+.back-btn:active { transform:scale(.9); }
+
+.stats { display:flex; gap:7px; flex:1; justify-content:flex-end; }
+.stat {
+  background:#162032; border-radius:13px; padding:5px 11px;
+  display:flex; flex-direction:column; align-items:center; min-width:56px;
+  box-shadow:0 4px 14px rgba(0,0,0,.4);
+}
+.stat-l { font-size:6.5px; font-weight:900; color:#4a7a99; letter-spacing:1px; text-transform:uppercase; }
+.stat-v { font-family:'Fredoka One',cursive; font-size:19px; color:#fff; line-height:1.1; }
+.stat-v.g { color:#ffd166; }
+.stat-v.b { color:#00d4ff; }
+
+/* progress */
+.prog {
+  width:calc(100% - 24px); margin:0 12px 5px;
+  height:5px; background:rgba(255,255,255,.06); border-radius:5px; overflow:hidden; flex-shrink:0;
+}
+.prog-bar {
+  height:100%; border-radius:5px;
+  background:linear-gradient(90deg,#06d6a0,#00d4ff);
+  transition:width .5s ease;
+}
+
+/* stage label */
+.stg-lbl {
+  text-align:center; flex-shrink:0; padding:0 12px 6px;
+  font-family:'Fredoka One',cursive; font-size:13px; color:#4a7a99; letter-spacing:1px;
+}
+
+/* board container — centered */
+.board-area {
+  flex:1; display:flex; align-items:center; justify-content:center;
+  padding:4px 10px 10px; min-height:0; width:100%;
+}
+
+/* canvas-style board: we draw cells as absolutely positioned divs */
+#board-container {
+  position:relative;
+  /* width & height set by JS */
+}
+
+/* ── CELLS ── */
+.cell {
+  position:absolute;
+  border-radius:8px;
+  cursor:pointer;
+  /* width, height, left, top set by JS */
+  transition: transform .1s;
+  -webkit-user-select:none; user-select:none;
+}
+
+/* Shine overlay */
+.cell::after {
+  content:''; position:absolute;
+  top:3px; left:4px; right:4px; height:35%;
+  background:rgba(255,255,255,.28);
+  border-radius:5px 5px 50% 50%;
+  pointer-events:none;
+}
+
+/* depth bottom */
+.cell::before {
+  content:''; position:absolute;
+  bottom:0; left:0; right:0; height:5px;
+  border-radius:0 0 8px 8px;
+  background:rgba(0,0,0,.25);
+  pointer-events:none;
+}
+
+.cell.c0 { background:linear-gradient(160deg,#ff8fa3,#ff4d6d,#a4133c); box-shadow:0 4px 0 #7a0c26, 0 6px 16px rgba(255,77,109,.4); }
+.cell.c1 { background:linear-gradient(160deg,#90e0ef,#00b4d8,#0077b6); box-shadow:0 4px 0 #005785, 0 6px 16px rgba(0,180,216,.4); }
+.cell.c2 { background:linear-gradient(160deg,#ffe08a,#f4c542,#9a7d00); box-shadow:0 4px 0 #756000, 0 6px 16px rgba(244,197,66,.4); }
+.cell.c3 { background:linear-gradient(160deg,#74e891,#2dc653,#0a6b24); box-shadow:0 4px 0 #085219, 0 6px 16px rgba(45,198,83,.4); }
+.cell.c4 { background:linear-gradient(160deg,#e0aaff,#c77dff,#6a1b9a); box-shadow:0 4px 0 #4a1070, 0 6px 16px rgba(199,125,255,.4); }
+.cell.c5 { background:linear-gradient(160deg,#ffd28a,#ff9f1c,#b85c00); box-shadow:0 4px 0 #8a4500, 0 6px 16px rgba(255,159,28,.4); }
+.cell.c6 { background:linear-gradient(160deg,#80ffdb,#06d6a0,#007a58); box-shadow:0 4px 0 #005c42, 0 6px 16px rgba(6,214,160,.4); }
+.cell.c7 { background:linear-gradient(160deg,#c3c3f4,#7c7cee,#3333aa); box-shadow:0 4px 0 #22228a, 0 6px 16px rgba(124,124,238,.4); }
+
+.cell:active { transform:scale(.87); }
+
+.cell.lit {
+  animation: lit .2s ease-in-out infinite alternate;
+  z-index:5;
+}
+@keyframes lit { from { filter:brightness(1.3) saturate(1.2); transform:scale(1.06); } to { filter:brightness(1.7) saturate(1.5); transform:scale(1.12); } }
+
+.cell.pop { animation: pop .22s ease-out forwards; }
+@keyframes pop {
+  0%   { transform:scale(1);    opacity:1; }
+  50%  { transform:scale(1.3) rotate(8deg); opacity:.8; }
+  100% { transform:scale(0)    rotate(-15deg); opacity:0; }
+}
+
+.cell.shake { animation: shake .25s ease-in-out; }
+@keyframes shake {
+  0%,100% { transform:translateX(0); }
+  25%     { transform:translateX(-5px); }
+  75%     { transform:translateX(5px); }
+}
+
+/* score popup */
+.sc-pop {
+  position:absolute; pointer-events:none;
+  font-family:'Fredoka One',cursive; font-size:15px; color:#fff;
+  text-shadow:0 2px 6px rgba(0,0,0,.8);
+  animation:floatUp .8s ease-out forwards;
+  white-space:nowrap; z-index:20;
+}
+@keyframes floatUp {
+  0%   { opacity:0; transform:translateY(0) scale(.7); }
+  20%  { opacity:1; transform:translateY(-8px) scale(1.2); }
+  100% { opacity:0; transform:translateY(-50px) scale(1); }
+}
+
+/* ── MODALS ── */
+.overlay {
+  position:fixed; inset:0; z-index:100;
+  background:rgba(4,10,20,.85);
+  display:none; align-items:center; justify-content:center;
+  padding:20px;
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+}
+.overlay.on { display:flex; }
+.modal {
+  background:#162032; border-radius:28px; padding:30px 24px;
+  width:100%; max-width:320px; text-align:center;
+  border:1.5px solid rgba(255,255,255,.08);
+  box-shadow:0 30px 80px rgba(0,0,0,.7);
+  animation:mPop .35s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes mPop { from { transform:scale(.6) translateY(40px); opacity:0; } to { transform:none; opacity:1; } }
+.m-ico  { font-size:58px; line-height:1; margin-bottom:8px; }
+.m-title{ font-family:'Fredoka One',cursive; font-size:28px; color:#fff; margin-bottom:6px; }
+.m-score{
+  font-family:'Fredoka One',cursive; font-size:52px; line-height:1; margin-bottom:4px;
+  background:linear-gradient(135deg,#00d4ff,#ffd166);
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+}
+.m-sub  { font-size:12px; font-weight:800; color:#4a7a99; margin-bottom:14px; }
+.m-rsn  {
+  background:rgba(255,71,87,.12); border:1.5px solid rgba(255,71,87,.25);
+  border-radius:12px; padding:10px 14px;
+  font-size:12px; font-weight:900; color:#ff9999; margin-bottom:18px; line-height:1.6;
+}
+.m-btn {
+  width:100%; border:none; border-radius:15px; padding:15px;
+  font-family:'Fredoka One',cursive; font-size:19px; cursor:pointer;
+  transition:transform .12s; margin-bottom:9px;
+  -webkit-user-select:none; user-select:none;
+}
+.m-btn:last-child { margin-bottom:0; }
+.m-btn:active { transform:scale(.95); }
+.btn-go { background:linear-gradient(135deg,#00d4ff,#7c3aed); color:#fff; box-shadow:0 8px 24px rgba(0,212,255,.3); }
+.btn-back2 { background:#1e2f45; color:#4a7a99; }
+
+/* Stage clear banner */
+#clrBanner {
+  position:fixed; top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  z-index:90; pointer-events:none; display:none;
+}
+.clr-inner {
+  background:linear-gradient(135deg,#00d4ff,#06d6a0);
+  border-radius:22px; padding:18px 44px; text-align:center;
+  box-shadow:0 16px 52px rgba(0,212,255,.55);
+  animation:clrIn 1.5s ease-out forwards;
+}
+@keyframes clrIn {
+  0%   { transform:scale(.4); opacity:0; }
+  18%  { transform:scale(1.1); opacity:1; }
+  72%  { transform:scale(1); opacity:1; }
+  100% { transform:scale(.85) translateY(-35px); opacity:0; }
+}
+.clr-t { font-family:'Fredoka One',cursive; font-size:32px; color:#0d1b2a; }
+.clr-s { font-size:11px; font-weight:900; color:rgba(13,27,42,.55); letter-spacing:3px; margin-top:3px; }
+
+/* No-moves toast */
+#nmToast {
+  position:fixed; bottom:calc(env(safe-area-inset-bottom,0px) + 28px);
+  left:50%; transform:translateX(-50%) translateY(10px);
+  background:rgba(255,71,87,.94); color:#fff;
+  border-radius:50px; padding:12px 28px;
+  font-size:13px; font-weight:900; z-index:95;
+  opacity:0; transition:opacity .25s, transform .25s;
+  white-space:nowrap; pointer-events:none;
+}
+#nmToast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* ── TIMER BAR ── */
+.timer-wrap {
+  width: calc(100% - 24px); margin: 0 12px 5px;
+  height: 8px; background: rgba(255,255,255,.07);
+  border-radius: 8px; overflow: hidden; flex-shrink: 0;
+}
+#timerBar {
+  height: 100%; border-radius: 8px; width: 100%;
+  background: linear-gradient(90deg,#06d6a0,#00d4ff);
+  transition: width .15s linear, background .3s;
+  box-shadow: 0 0 8px rgba(6,214,160,.5);
+}
+@keyframes timerDanger {
+  from { opacity: 1; }
+  to   { opacity: 0.35; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── MENU ── -->
+  <div class="screen active" id="menuScreen">
+    <div class="logo">Ziho</div>
+    <div class="logo-sub">Block Puzzle · Match &amp; Clear</div>
+
+    <div class="best-box">
+      <span>BEST</span>
+      <span id="menuBest">0</span>
+    </div>
+
+    <button class="start-btn" onclick="startGame()">Chơi ngay</button>
+
+    <div class="rules">
+      Chạm vào nhóm <strong>2+ ô cùng màu liền kề</strong> để xóa<br>
+      Xóa sạch bảng → qua màn mới 🎉<br>
+      Không còn nhóm hợp lệ → Game Over 💀
+    </div>
+  </div>
+
+  <!-- ── GAME ── -->
+  <div class="screen" id="gameScreen">
+    <div class="hdr">
+      <button class="back-btn" onclick="confirmQuit()">‹</button>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="prog"><div class="prog-bar" id="progBar" style="width:0%"></div></div>
+    <div class="timer-wrap"><div id="timerBar"></div></div>
+
+    <div class="stg-lbl" id="stgLbl">Stage 1 · 4×4 · 2 màu</div>
+
+    <div class="board-area">
+      <div id="board-container">
+        <!-- cells inserted by JS -->
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Stage clear -->
+<div id="clrBanner">
+  <div class="clr-inner">
+    <div class="clr-t" id="clrT">Stage 1 Clear!</div>
+    <div class="clr-s" id="clrS">+1000 PTS</div>
+  </div>
+</div>
+
+<!-- No moves -->
+<div id="nmToast">Không còn nước đi! 💀</div>
+
+<!-- Game over -->
+<div class="overlay" id="goOverlay">
+  <div class="modal">
+    <div class="m-ico"   id="goIco">🎮</div>
+    <div class="m-title" id="goTit">Game Over</div>
+    <div class="m-score" id="goScr">0</div>
+    <div class="m-sub"   id="goSub">BEST: 0</div>
+    <div class="m-rsn"   id="goRsn">Không còn nước đi!</div>
+    <button class="m-btn btn-go"    onclick="retryGame()">Chơi lại</button>
+    <button class="m-btn btn-back2" onclick="goMenu()">Menu</button>
+  </div>
+</div>
+
+<!-- Quit confirm -->
+<div class="overlay" id="quitOverlay">
+  <div class="modal">
+    <div class="m-ico">🤔</div>
+    <div class="m-title">Bỏ cuộc?</div>
+    <div class="m-sub" style="margin-bottom:18px">Điểm hiện tại sẽ mất</div>
+    <button class="m-btn btn-go"    onclick="doQuit()">Bỏ cuộc</button>
+    <button class="m-btn btn-back2" onclick="closeQuit()">Tiếp tục</button>
+  </div>
+</div>
+
+<script>
+
+/* STAGES: square grids, start 6x6, 4 colors, 30s, +3s per stage */
+const STAGES = Array.from({length:20}, (_,i) => ({
+  s: 6 + i,
+  n: Math.min(4 + Math.floor(i/3), 8),
+  time: 30 + i*3
+}));
+const TOTAL_STAGES = STAGES.length;
+function cfg(idx){ return idx < TOTAL_STAGES ? STAGES[idx] : {...STAGES[TOTAL_STAGES-1]}; }
+
+let COLS, ROWS, NC, COLLAPSE_LEFT;
+let grid;
+let score=0, stageIdx=0, gameActive=false, animBusy=false;
+let timeLeft=0, timerInterval=null;
+let best = +(localStorage.getItem('ziho2_best')||0);
+let CS = 40;
+
+document.getElementById('menuBest').textContent = best;
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ── START ── */
+function startGame(){
+  score=0; stageIdx=0; gameActive=true; animBusy=false;
+  showScreen('gameScreen');
+  setTimeout(loadStage, 60);
+}
+
+function loadStage(){
+  clearInterval(timerInterval);
+  animBusy = false;
+  const s = cfg(stageIdx);
+  COLS=s.s; ROWS=s.s; NC=s.n;
+  COLLAPSE_LEFT = (stageIdx%2===0);
+  timeLeft = s.time;
+  buildGrid();
+  renderAll();
+  startTimer();
+}
+
+/* ── TIMER ── */
+function startTimer(){
+  clearInterval(timerInterval);
+  timerInterval = setInterval(()=>{
+    if(!gameActive){ clearInterval(timerInterval); return; }
+    timeLeft = Math.max(0, +(timeLeft - 0.1).toFixed(1));
+    updateTimerUI();
+    if(timeLeft <= 0){ clearInterval(timerInterval); onTimeUp(); }
+  }, 100);
+}
+
+function updateTimerUI(){
+  const s = cfg(stageIdx);
+  const bar = document.getElementById('timerBar');
+  if(bar){
+    bar.style.width = Math.max(0, timeLeft/s.time*100)+'%';
+    const d = timeLeft <= 8;
+    bar.style.background = d ? 'linear-gradient(90deg,#ff4757,#ff6b6b)' : 'linear-gradient(90deg,#06d6a0,#00d4ff)';
+    bar.style.boxShadow  = d ? '0 0 12px rgba(255,71,87,.8)' : '0 0 8px rgba(6,214,160,.5)';
+    bar.style.animation  = d ? 'timerDanger .4s ease-in-out infinite alternate' : 'none';
+  }
+  const chip = document.getElementById('timeChip');
+  if(chip) chip.textContent = Math.ceil(timeLeft)+'s';
+}
+
+function onTimeUp(){
+  if(!gameActive) return;
+  showToast('⏰ Hết thời gian!');
+  setTimeout(()=>triggerEnd('time'), 1600);
+}
+
+/* ── GRID ── */
+function buildGrid(){
+  for(let i=0;i<80;i++){ grid=randomGrid(); if(hasMoves()) return; }
+  grid=randomGrid();
+}
+
+function randomGrid(){
+  const g=[];
+  for(let r=0;r<ROWS;r++){ g[r]=[]; for(let c=0;c<COLS;c++) g[r][c]=Math.floor(Math.random()*NC); }
+  for(let pass=0;pass<8;pass++){
+    let ok=true;
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+      if(!nbMatch(g,r,c)){
+        ok=false;
+        const nb=nbList(r,c);
+        if(nb.length){ const[nr,nc]=nb[~~(Math.random()*nb.length)]; g[nr][nc]=g[r][c]; }
+      }
+    }
+    if(ok) break;
+  }
+  return g;
+}
+function nbMatch(g,r,c){ const v=g[r][c]; return nbList(r,c).some(([nr,nc])=>g[nr][nc]===v); }
+function nbList(r,c){
+  return [[-1,0],[1,0],[0,-1],[0,1]].map(([dr,dc])=>[r+dr,c+dc])
+    .filter(([nr,nc])=>nr>=0&&nr<ROWS&&nc>=0&&nc<COLS);
+}
+
+/* ── GRAVITY ── */
+function applyGravity(){
+  for(let c=0;c<COLS;c++){
+    const v=[];
+    for(let r=0;r<ROWS;r++) if(grid[r][c]!==null) v.push(grid[r][c]);
+    const n=ROWS-v.length;
+    for(let r=0;r<ROWS;r++) grid[r][c] = r<n ? null : v[r-n];
+  }
+  const cols=[];
+  for(let c=0;c<COLS;c++){
+    const col=Array.from({length:ROWS},(_,r)=>grid[r][c]);
+    if(col.some(v=>v!==null)) cols.push(col);
+  }
+  const empty=()=>Array(ROWS).fill(null);
+  while(cols.length<COLS){ if(COLLAPSE_LEFT) cols.push(empty()); else cols.unshift(empty()); }
+  for(let c=0;c<COLS;c++) for(let r=0;r<ROWS;r++) grid[r][c]=cols[c][r];
+}
+
+/* ── FLOOD ── */
+function flood(r,c,vis=new Set()){
+  const k=r*1000+c;
+  if(vis.has(k)||r<0||r>=ROWS||c<0||c>=COLS||grid[r][c]===null) return [];
+  vis.add(k);
+  const col=grid[r][c], out=[{r,c}];
+  for(const[dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){
+    const nr=r+dr,nc=c+dc;
+    if(!vis.has(nr*1000+nc)&&nr>=0&&nr<ROWS&&nc>=0&&nc<COLS&&grid[nr][nc]===col)
+      out.push(...flood(nr,nc,vis));
+  }
+  return out;
+}
+function hasMoves(){
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++)
+    if(grid[r][c]!==null&&flood(r,c).length>=2) return true;
+  return false;
+}
+function countLeft(){
+  let n=0; for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) if(grid[r][c]!==null) n++;
+  return n;
+}
+
+/* ── RENDER ── */
+const GAP=4;
+
+// ONE persistent click handler — attached once, never re-attached
+const boardEl = document.getElementById('board-container');
+boardEl.addEventListener('click', e=>{
+  if(!gameActive||animBusy) return;
+  const cell = e.target.closest('[data-r]');
+  if(!cell) return;
+  const r=+cell.dataset.r, c=+cell.dataset.c;
+  if(grid[r][c]===null) return;
+  tap(r,c);
+});
+
+function renderAll(){ renderStats(); renderStageLabel(); renderBoard(); }
+
+function renderStats(){
+  document.getElementById('stats').innerHTML=`
+    <div class="stat"><div class="stat-l">SCORE</div><div class="stat-v g">${score.toLocaleString()}</div></div>
+    <div class="stat"><div class="stat-l">STAGE</div><div class="stat-v b">${stageIdx+1}</div></div>
+    <div class="stat"><div class="stat-l">TIME</div><div class="stat-v" id="timeChip" style="color:#ff9f43">${Math.ceil(timeLeft)}s</div></div>`;
+  document.getElementById('progBar').style.width=Math.min(stageIdx/TOTAL_STAGES*100,100)+'%';
+}
+
+function renderStageLabel(){
+  const s=cfg(stageIdx);
+  document.getElementById('stgLbl').textContent=
+    `Stage ${stageIdx+1}  ·  ${s.s}×${s.s}  ·  ${s.n} màu  ·  ${COLLAPSE_LEFT?'← trái':'phải →'}`;
+}
+
+function renderBoard(){
+  const wrap=document.getElementById('board-container');
+  const area=document.querySelector('.board-area');
+  const aW=(area.clientWidth||window.innerWidth)-20;
+  const aH=(area.clientHeight||window.innerHeight-180)-8;
+  CS=Math.max(10,Math.min(Math.floor((aW-(COLS-1)*GAP)/COLS),Math.floor((aH-(ROWS-1)*GAP)/ROWS),58));
+  const bW=COLS*CS+(COLS-1)*GAP, bH=ROWS*CS+(ROWS-1)*GAP;
+  wrap.style.width=bW+'px'; wrap.style.height=bH+'px';
+  wrap.innerHTML='';  // clear cells — listener stays on wrap itself, not cells
+
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    const v=grid[r][c];
+    const el=document.createElement('div');
+    el.className='cell';
+    el.style.cssText=`width:${CS}px;height:${CS}px;left:${c*(CS+GAP)}px;top:${r*(CS+GAP)}px;`;
+    if(v===null){
+      el.style.background='none'; el.style.boxShadow='none'; el.style.pointerEvents='none';
+    } else {
+      el.classList.add('c'+v);
+      el.dataset.r=r; el.dataset.c=c;
+    }
+    wrap.appendChild(el);
+  }
+}
+
+function cellEl(r,c){
+  return document.querySelector(`#board-container [data-r="${r}"][data-c="${c}"]`);
+}
+
+/* ── TAP ── */
+function tap(r,c){
+  const grp=flood(r,c);
+  if(grp.length<2){
+    const el=cellEl(r,c);
+    if(el){ el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'),280); }
+    return;
+  }
+  animBusy=true;
+  grp.forEach(({r:gr,c:gc})=>{ const el=cellEl(gr,gc); if(el) el.classList.add('lit'); });
+  setTimeout(()=>{
+    grp.forEach(({r:gr,c:gc})=>{
+      const el=cellEl(gr,gc);
+      if(el){ el.classList.remove('lit'); el.classList.add('pop'); }
+      grid[gr][gc]=null;
+    });
+    const pts=(grp.length*grp.length+grp.length*3)*(stageIdx+1);
+    score+=pts;
+    spawnPopup(r,c,pts,grp.length);
+    setTimeout(()=>{ applyGravity(); renderBoard(); renderStats(); animBusy=false; checkState(); }, 220);
+  }, 130);
+}
+
+function spawnPopup(r,c,pts,n){
+  const wrap=document.getElementById('board-container');
+  const el=document.createElement('div');
+  el.className='sc-pop';
+  el.style.left=(c*(CS+GAP)+CS/2-24)+'px'; el.style.top=(r*(CS+GAP))+'px';
+  el.textContent=`+${pts.toLocaleString()}`;
+  el.style.color=n>=10?'#ffd166':n>=6?'#00d4ff':'#fff';
+  wrap.appendChild(el);
+  setTimeout(()=>el.remove(),900);
+}
+
+/* ── CHECK STATE ── */
+function checkState(){
+  if(!gameActive) return;
+  if(countLeft()===0){
+    clearInterval(timerInterval);
+    const bonus=Math.round(500*(stageIdx+1))+Math.round(timeLeft*10);
+    score+=bonus; renderStats();
+    showClearBanner(stageIdx+1,bonus);
+    stageIdx++;
+    setTimeout(loadStage,1700);
+    return;
+  }
+  if(!hasMoves()){
+    clearInterval(timerInterval);
+    showToast('🚫 Không còn nước đi!');
+    setTimeout(()=>triggerEnd('no-moves'),1600);
+  }
+}
+
+/* ── END ── */
+function triggerEnd(reason){
+  if(!gameActive) return;
+  gameActive=false; clearInterval(timerInterval);
+  const isNew=score>best;
+  if(isNew){ best=score; localStorage.setItem('ziho2_best',best); }
+  document.getElementById('goIco').textContent=isNew?'🏆':'🎮';
+  document.getElementById('goTit').textContent=isNew?'Kỷ lục mới!':'Game Over';
+  document.getElementById('goScr').textContent=score.toLocaleString();
+  document.getElementById('goSub').textContent=`BEST: ${best.toLocaleString()}`;
+  document.getElementById('goRsn').textContent=reason==='time'
+    ?`⏰ Hết thời gian ở Stage ${stageIdx+1}!`:`🚫 Hết nước đi ở Stage ${stageIdx+1}!`;
+  setTimeout(()=>document.getElementById('goOverlay').classList.add('on'),400);
+}
+
+function retryGame(){ document.getElementById('goOverlay').classList.remove('on'); startGame(); }
+function goMenu(){
+  document.getElementById('goOverlay').classList.remove('on');
+  document.getElementById('quitOverlay').classList.remove('on');
+  clearInterval(timerInterval); gameActive=false;
+  document.getElementById('menuBest').textContent=best;
+  showScreen('menuScreen');
+}
+function confirmQuit(){
+  if(!gameActive){ goMenu(); return; }
+  clearInterval(timerInterval);
+  document.getElementById('quitOverlay').classList.add('on');
+}
+function doQuit(){ gameActive=false; goMenu(); }
+function closeQuit(){
+  document.getElementById('quitOverlay').classList.remove('on');
+  if(gameActive) startTimer();
+}
+function showToast(msg){
+  const t=document.getElementById('nmToast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),1400);
+}
+function showClearBanner(num,bonus){
+  const b=document.getElementById('clrBanner');
+  document.getElementById('clrT').textContent=`Stage ${num} Clear!`;
+  document.getElementById('clrS').textContent=`+${bonus.toLocaleString()} PTS`;
+  b.style.display='block';
+  const i=b.querySelector('.clr-inner');
+  i.style.animation='none'; void i.offsetWidth; i.style.animation='clrIn 1.5s ease-out forwards';
+  setTimeout(()=>b.style.display='none',1600);
+}
+window.addEventListener('resize',()=>{ if(gameActive) renderBoard(); });
+
+</script>
+</body>
+</html>
